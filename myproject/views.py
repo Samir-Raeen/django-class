@@ -242,13 +242,206 @@ def login(request):
 
     return render(request, 'login.html')
 
-def reset_password(request):
-    #Enter logic here
-    #get username from user
+# def reset_password(request):
+#     #Enter logic here
+#     #get username from user
+#     if request.method == 'POST':
+#         user = User.objects.get(id=user_id)
+#     #Generate otp
+#     otp = random.randint()
+
+
+#     return render(request, otp_page_view, 'otp_verify.html')
+
+import secrets
+import hmac
+import hashlib
+
+from datetime import timedelta
+
+from django.shortcuts import render, redirect
+from django.core.mail import send_mail
+from django.conf import settings
+from django.utils import timezone
+from django.db import transaction
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+
+from .models import User
+from .argon import hash_password
+
+def send_otp(request):
+
     if request.method == 'POST':
-        user = User.objects.get(id=user_id)
-    #Generate otp
-    otp = random.randint()
 
+        email = request.POST.get('email', '').strip()
 
-    return render(request, otp_page_view, 'otp_verify.html')
+        user = User.objects.filter(email=email).first()
+
+        if user:
+
+            otp = f"{secrets.randbelow(1000000):06d}"
+
+            otp_hash = hmac.new(
+                settings.SECRET_KEY.encode(),
+                otp.encode(),
+                hashlib.sha256
+            ).hexdigest()
+
+            user.reset_otp_hash = otp_hash
+            user.reset_otp_expires = timezone.now() + timedelta(minutes=5)
+            user.reset_otp_attempts = 0
+
+            user.save(update_fields=[
+                'reset_otp_hash',
+                'reset_otp_expires',
+                'reset_otp_attempts'
+            ])
+
+            request.session['reset_user_id'] = user.id
+            request.session.pop('reset_verified', None)
+
+            send_mail(
+                subject='MyBlog Password Reset OTP',
+                message=f'Your OTP is {otp}. It expires in 5 minutes.',
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                fail_silently=False
+            )
+
+        return render(request, 'reset_password.html', {
+            'step': 'otp',
+            'success': 'If the email is registered, an OTP has been sent.'
+        })
+
+    return render(request, 'reset_password.html', {
+        'step': 'email'
+    })
+def verify_otp(request):
+
+    if request.method == 'POST':
+
+        entered_otp = request.POST.get('otp', '').strip()
+
+        user_id = request.session.get('reset_user_id')
+
+        user = User.objects.filter(id=user_id).first()
+
+        if not user:
+            return redirect('send_otp')
+
+        if not (
+            len(entered_otp) == 6
+            and entered_otp.isascii()
+            and entered_otp.isdigit()
+        ):
+            return render(request, 'reset_password.html', {
+                'step': 'otp',
+                'error': 'Enter a valid 6-digit OTP.'
+            })
+
+        if (
+            not user.reset_otp_hash
+            or not user.reset_otp_expires
+            or timezone.now() >= user.reset_otp_expires
+        ):
+            return render(request, 'reset_password.html', {
+                'step': 'otp',
+                'error': 'OTP has expired. Request a new OTP.'
+            })
+
+        if user.reset_otp_attempts >= 5:
+            return render(request, 'reset_password.html', {
+                'step': 'otp',
+                'error': 'Too many attempts. Request a new OTP.'
+            })
+
+        entered_hash = hmac.new(
+            settings.SECRET_KEY.encode(),
+            entered_otp.encode(),
+            hashlib.sha256
+        ).hexdigest()
+
+        if hmac.compare_digest(entered_hash, user.reset_otp_hash):
+
+            request.session.cycle_key()
+            request.session['reset_user_id'] = user.id
+            request.session['reset_verified'] = True
+
+            return render(request, 'reset_password.html', {
+                'step': 'password'
+            })
+
+        user.reset_otp_attempts += 1
+        user.save(update_fields=['reset_otp_attempts'])
+
+        return render(request, 'reset_password.html', {
+            'step': 'otp',
+            'error': 'Incorrect OTP.'
+        })
+
+    return redirect('send_otp')
+def reset_password(request):
+
+    user_id = request.session.get('reset_user_id')
+    verified = request.session.get('reset_verified')
+
+    if not user_id or not verified:
+        return redirect('send_otp')
+
+    user = User.objects.filter(id=user_id).first()
+
+    if not user:
+        return redirect('send_otp')
+
+    if (
+        not user.reset_otp_expires
+        or timezone.now() >= user.reset_otp_expires
+    ):
+        request.session.pop('reset_verified', None)
+
+        return render(request, 'reset_password.html', {
+            'step': 'email',
+            'error': 'Reset session expired. Request another OTP.'
+        })
+
+    if request.method == 'POST':
+
+        password = request.POST.get('password', '')
+        confirm_password = request.POST.get('confirm_password', '')
+
+        if password != confirm_password:
+            return render(request, 'reset_password.html', {
+                'step': 'password',
+                'error': 'Passwords do not match.'
+            })
+
+        try:
+            validate_password(password)
+        except ValidationError as exc:
+            return render(request, 'reset_password.html', {
+                'step': 'password',
+                'error': ' '.join(exc.messages)
+            })
+
+        user.password = hash_password(password)
+
+        user.reset_otp_hash = None
+        user.reset_otp_expires = None
+        user.reset_otp_attempts = 0
+
+        user.save(update_fields=[
+            'password',
+            'reset_otp_hash',
+            'reset_otp_expires',
+            'reset_otp_attempts'
+        ])
+
+        request.session.pop('reset_user_id', None)
+        request.session.pop('reset_verified', None)
+
+        return redirect('login')
+
+    return render(request, 'reset_password.html', {
+        'step': 'password'
+    })
