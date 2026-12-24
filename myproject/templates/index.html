@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Manage Blog Posts</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: white;
+            padding: 20px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 3px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo {
+            font-size: 26px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            display: inline-block;
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            text-align: center;
+            transition: 0.3s;
+        }
+
+        .nav-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        .category-btn {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        /* Main Container */
+        .container {
+            width: 85%;
+            max-width: 1200px;
+            margin: 50px auto;
+        }
+
+        .page-header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .page-header h1 {
+            font-size: 38px;
+            margin-bottom: 12px;
+        }
+
+        .page-header p {
+            font-size: 17px;
+        }
+
+        /* Blog Grid */
+        .blog-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit,
+                    minmax(min(100%, 320px), 1fr));
+            gap: 25px;
+        }
+
+        /* Blog Card */
+        .blog-card {
+            background: white;
+            border-radius: 15px;
+            padding: 28px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+
+            display: flex;
+            flex-direction: column;
+
+            transition: 0.3s;
+        }
+
+        .blog-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Category Badge */
+        .category {
+            display: inline-block;
+            align-self: flex-start;
+            background: #eef2ff;
+            color: #5b5bd6;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 18px;
+        }
+
+        /* Blog Title */
+        .blog-title {
+            font-size: 22px;
+            color: #222;
+            margin-bottom: 15px;
+            overflow-wrap: anywhere;
+        }
+
+        /* Blog Content */
+        .blog-content {
+            color: #666;
+            font-size: 15px;
+            line-height: 1.7;
+            margin-bottom: 25px;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+        }
+
+        /* Footer */
+        .blog-footer {
+            margin-top: auto;
+            border-top: 1px solid #eee;
+            padding-top: 18px;
+        }
+
+        .date {
+            font-size: 12px;
+            color: #777;
+            margin-bottom: 8px;
+        }
+
+        .date strong {
+            color: #444;
+        }
+
+        /* Post Actions */
+        .post-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .edit-btn {
+            display: inline-block;
+            flex: 1;
+            background: #2563eb;
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            text-align: center;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .edit-btn:hover {
+            background: #1d4ed8;
+            transform: translateY(-2px);
+        }
+
+        /* Empty State */
+        .empty-state {
+            background: white;
+            padding: 60px 25px;
+            text-align: center;
+            border-radius: 15px;
+        }
+
+        .empty-state h2 {
+            margin-bottom: 15px;
+        }
+
+        .empty-state p {
+            margin-bottom: 25px;
+            color: #777;
+        }
+
+        /* Messages */
+        .message {
+            background: #dcfce7;
+            color: #166534;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                padding: 18px 5%;
+            }
+
+            .nav-actions {
+                justify-content: center;
+            }
+
+            .container {
+                width: 92%;
+                margin: 30px auto;
+            }
+
+            .page-header h1 {
+                font-size: 28px;
+            }
+
+            .blog-card {
+                padding: 22px;
+            }
+        }
+
+        .delete-btn {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            width: 100%;
+            padding: 12px 20px;
+
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+
+            border: none;
+            border-radius: 8px;
+
+            font-size: 14px;
+            font-weight: bold;
+            font-family: inherit;
+
+            cursor: pointer;
+            transition: all 0.3s ease;
+
+            box-shadow: 0 4px 10px rgba(239, 68, 68, 0.2);
+        }
+
+        .delete-btn:hover {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .delete-btn:active {
+            transform: translateY(0);
+        }
+
+        .delete-btn:focus-visible {
+            outline: 3px solid #fca5a5;
+            outline-offset: 3px;
+        }
+
+        /* Keep Edit and Delete buttons aligned */
+        .post-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .post-actions a,
+        .post-actions form {
+            flex: 1;
+            min-width: 0;
+        }
+
+        @media (max-width: 480px) {
+            .nav-actions {
+                flex-direction: column;
+                width: 100%;
+            }
+
+            .nav-btn {
+                width: 100%;
+            }
+        }
+
+        .login-btn {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .login-btn:hover {
+            background: linear-gradient(135deg, #1d4ed8, #1e40af);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <a href="{% url 'register' %}" class="nav-btn">
+            Register
+        </a>
+        <a href="{% url 'login' %}" class="nav-btn login-btn">
+            Login
+        </a>
+
+
+        <div class="logo">
+            MyBlog
+        </div>
+
+        <div class="nav-actions">
+
+            <!-- Create Category -->
+            <a href="{% url 'create' %}" class="nav-btn category-btn">
+                + Create Category
+            </a>
+
+            <!-- Create Post -->
+            <a href="{% url 'post' %}" class="nav-btn">
+                + Create New Post
+            </a>
+
+        </div>
+
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+
+        <!-- Django Messages -->
+        {% if messages %}
+
+        {% for message in messages %}
+
+        <div class="message">
+            {{ message }}
+        </div>
+
+        {% endfor %}
+
+        {% endif %}
+
+        <!-- Page Header -->
+        <div class="page-header">
+
+            <h1>Manage Blog Posts</h1>
+
+            <p>
+                Explore, edit and manage your blog posts.
+            </p>
+
+        </div>
+
+        <!-- Blog Posts -->
+        {% if posts %}
+
+        <div class="blog-grid">
+
+            {% for post in posts %}
+
+            <article class="blog-card">
+
+                <!-- Category -->
+                <span class="category">
+                    {{ post.category.name }}
+                </span>
+
+                <!-- Title -->
+                <h2 class="blog-title">
+                    {{ post.title }}
+                </h2>
+
+                <!-- Content -->
+                <p class="blog-content">
+                    {{ post.content }}
+                </p>
+
+                <!-- Footer -->
+                <div class="blog-footer">
+
+                    <p class="date">
+                        <strong>Created:</strong>
+                        {{ post.created_at|date:"d M Y, h:i A" }}
+                    </p>
+
+                    <p class="date">
+                        <strong>Updated:</strong>
+                        {{ post.updated_at|date:"d M Y, h:i A" }}
+                    </p>
+
+                    <!-- Edit and Delete Buttons -->
+                    <div class="post-actions">
+
+                        <!-- Edit Button -->
+                        <a href="{% url 'update_post' %}?post_id={{ post.id }}" class="edit-btn">
+                            ✏ Edit
+                        </a>
+
+                        <!-- Delete Button -->
+                        <form method="POST" action="{% url 'delete_post' %}?post_id={{ post.id }}"
+                            onsubmit="return confirm('Are you sure you want to delete this blog post?');">
+                            {% csrf_token %}
+
+                            <button type="submit" class="delete-btn">
+                                🗑 Delete
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <!-- Empty State -->
+        <div class="empty-state">
+
+            <h2>No Blog Posts Yet</h2>
+
+            <p>
+                You haven't created any blog posts yet.
+                Start sharing your ideas today!
+            </p>
+
+            <a href="{% url 'post' %}" class="nav-btn">
+                Create Your First Post
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</body>
+
+</html>

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Blog Post</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px 15px;
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 700px;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 30px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            margin-bottom: 30px;
+            font-size: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+            font-size: 15px;
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus,
+        textarea:focus,
+        select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 6px rgba(102, 126, 234, 0.3);
+        }
+
+        textarea {
+            min-height: 200px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        .date-container {
+            display: flex;
+            gap: 20px;
+        }
+
+        .date-container .form-group {
+            flex: 1;
+            min-width: 0;
+        }
+
+        input[readonly] {
+            background: #f1f5f9;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .update-btn,
+        .cancel-btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: 0.3s;
+        }
+
+        .update-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .update-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        .cancel-btn {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .cancel-btn:hover {
+            background: #cbd5e1;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+
+            h1 {
+                font-size: 25px;
+            }
+
+            .date-container,
+            .buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Edit Blog Post</h1>
+
+        <p class="subtitle">
+            Update your blog information below.
+        </p>
+
+        {% if error %}
+            <div class="error">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            <!-- Blog Title -->
+            <div class="form-group">
+
+                <label for="title">Blog Title</label>
+
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    value="{{ post.title }}"
+                    maxlength="200"
+                    required
+                >
+
+            </div>
+
+            <!-- Blog Content -->
+            <div class="form-group">
+
+                <label for="content">Blog Content</label>
+
+                <textarea
+                    id="content"
+                    name="content"
+                    required
+                >{{ post.content }}</textarea>
+
+            </div>
+
+            <!-- Blog Category -->
+            <div class="form-group">
+
+                <label for="category">Blog Category</label>
+
+                <select
+                    id="category"
+                    name="category"
+                    required
+                >
+
+                    {% for category in categories %}
+
+                        <option
+                            value="{{ category.id }}"
+
+                            {% if post.category_id == category.id %}
+                                selected
+                            {% endif %}
+                        >
+
+                            {{ category.name }}
+
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <!-- Date Fields -->
+            <div class="date-container">
+
+                <div class="form-group">
+
+                    <label for="created_at">
+                        Created At
+                    </label>
+
+                    <input
+                        type="text"
+                        id="created_at"
+                        value="{{ post.created_at|date:'d M Y, h:i A' }}"
+                        readonly
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="updated_at">
+                        Last Updated
+                    </label>
+
+                    <input
+                        type="text"
+                        id="updated_at"
+                        value="{{ post.updated_at|date:'d M Y, h:i A' }}"
+                        readonly
+                    >
+
+                </div>
+
+            </div>
+
+            <!-- Buttons -->
+            <div class="buttons">
+
+                <a href="{% url 'index' %}"
+                   class="cancel-btn">
+                    Cancel
+                </a>
+
+                <button
+                    type="submit"
+                    class="update-btn"
+                >
+                    Save Changes
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</body>
+</html>
